@@ -905,6 +905,35 @@ input, textarea, select {
   color: var(--text-secondary);
 }
 
+/* Label row with inline action button (e.g. refresh) */
+.form-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.form-group-header label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.refresh-models-btn {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+}
+
+/* Spinning animation for refresh icon */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.spinning {
+  display: inline-block;
+  animation: spin 0.8s linear infinite;
+}
+
 .form-group input[type="text"],
 .form-group input[type="password"],
 .form-group select {
@@ -962,6 +991,9 @@ input, textarea, select {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+.form-hint--success { color: #4ade80; }
+.form-hint--error   { color: #f87171; }
 
 /* Primary button */
 .btn-primary {
