@@ -66,7 +66,7 @@
   --bg-input: #f0f0ee;
   --bg-user-bubble: #f0f0ee;
   --bg-modal: #ffffff;
-  --bg-code-header: #1e1e2e;
+  --bg-code-header: #1e1e1e;
 
   --text-primary: #1a1a1a;
   --text-secondary: #555;
@@ -948,6 +948,19 @@ input, textarea, select {
   right: 6px;
   width: 28px;
   height: 28px;
+}
+
+/* Form hint */
+.form-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.form-hint a {
+  color: var(--accent-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 /* Primary button */
