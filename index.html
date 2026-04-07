@@ -181,14 +181,18 @@
         </div>
 
         <div class="form-group">
-          <label for="modelSelect">Active Model</label>
+          <div class="form-group-header">
+            <label for="modelSelect">Active Model</label>
+            <button class="btn-icon refresh-models-btn" id="refreshModelsBtn" title="Refresh Ollama models">
+              <i class="ph ph-arrows-clockwise" id="refreshModelsIcon"></i>
+            </button>
+          </div>
           <select id="modelSelect">
-            <optgroup label="Ollama (local)">
-              <option value="ollama/llama3.2">llama3.2</option>
-              <option value="ollama/mistral">mistral</option>
-              <option value="ollama/codellama">codellama</option>
-              <option value="ollama/gemma3">gemma3</option>
-              <option value="ollama/phi3">phi3</option>
+            <optgroup label="Ollama — installed" id="ollamaInstalledOptgroup">
+              <!-- Populated dynamically -->
+            </optgroup>
+            <optgroup label="Ollama — available to download" id="ollamaAvailableOptgroup">
+              <!-- Populated dynamically -->
             </optgroup>
             <optgroup label="OpenRouter">
               <option value="openrouter/anthropic/claude-3.5-sonnet">Claude 3.5 Sonnet</option>
@@ -199,6 +203,7 @@
               <option value="openrouter/meta-llama/llama-3.1-70b-instruct">Llama 3.1 70B</option>
             </optgroup>
           </select>
+          <p class="form-hint" id="ollamaModelStatus"></p>
         </div>
 
         <div class="form-group form-group--row">

@@ -29,13 +29,18 @@ document.addEventListener('DOMContentLoaded', () => {
   const sendBtn           = document.getElementById('sendBtn');
   const attachBtn         = document.getElementById('attachBtn');
 
-  const modalOverlay      = document.getElementById('modalOverlay');
-  const modalClose        = document.getElementById('modalClose');
-  const saveSettingsBtn   = document.getElementById('saveSettingsBtn');
-  const apiKeyInput       = document.getElementById('apiKeyInput');
-  const ollamaUrlInput    = document.getElementById('ollamaUrlInput');
-  const modelSelect       = document.getElementById('modelSelect');
-  const themeToggle       = document.getElementById('themeToggle');
+  const modalOverlay           = document.getElementById('modalOverlay');
+  const modalClose             = document.getElementById('modalClose');
+  const saveSettingsBtn        = document.getElementById('saveSettingsBtn');
+  const apiKeyInput            = document.getElementById('apiKeyInput');
+  const ollamaUrlInput         = document.getElementById('ollamaUrlInput');
+  const modelSelect            = document.getElementById('modelSelect');
+  const ollamaInstalledOptgroup = document.getElementById('ollamaInstalledOptgroup');
+  const ollamaAvailableOptgroup = document.getElementById('ollamaAvailableOptgroup');
+  const ollamaModelStatus      = document.getElementById('ollamaModelStatus');
+  const refreshModelsBtn       = document.getElementById('refreshModelsBtn');
+  const refreshModelsIcon      = document.getElementById('refreshModelsIcon');
+  const themeToggle            = document.getElementById('themeToggle');
   const themeToggleTop    = document.getElementById('themeToggleTop');
   const themeIconTop      = document.getElementById('themeIconTop');
   const revealApiKey      = document.getElementById('revealApiKey');
@@ -637,15 +642,113 @@ Quantum computers use **qubits**, which can be *both* 0 and 1 at the same time t
   // ──────────────────────────────────────────────────────────
   // 19. SETTINGS MODAL
   // ──────────────────────────────────────────────────────────
+
+  // Curated list of popular Ollama models available to pull from ollama.com/library
+  const OLLAMA_POPULAR_MODELS = [
+    { name: 'llama3.2',          label: 'Llama 3.2'          },
+    { name: 'llama3.1',          label: 'Llama 3.1'          },
+    { name: 'llama3',            label: 'Llama 3'            },
+    { name: 'mistral',           label: 'Mistral'            },
+    { name: 'mistral-nemo',      label: 'Mistral Nemo'       },
+    { name: 'gemma3',            label: 'Gemma 3'            },
+    { name: 'gemma2',            label: 'Gemma 2'            },
+    { name: 'phi4',              label: 'Phi 4'              },
+    { name: 'phi3',              label: 'Phi 3'              },
+    { name: 'codellama',         label: 'Code Llama'         },
+    { name: 'qwen2.5',           label: 'Qwen 2.5'           },
+    { name: 'qwen2.5-coder',     label: 'Qwen 2.5 Coder'     },
+    { name: 'deepseek-r1',       label: 'DeepSeek R1'        },
+    { name: 'deepseek-coder-v2', label: 'DeepSeek Coder V2'  },
+    { name: 'starcoder2',        label: 'StarCoder 2'        },
+    { name: 'llava',             label: 'LLaVA'              },
+    { name: 'nomic-embed-text',  label: 'Nomic Embed Text'   },
+  ];
+
+  /**
+   * Fetch locally installed Ollama models from /api/tags and rebuild the
+   * two Ollama optgroups inside modelSelect.
+   * @param {string} baseUrl - Ollama base URL to query
+   */
+  async function fetchAndPopulateOllamaModels(baseUrl) {
+    // Show loading state
+    refreshModelsIcon.classList.add('spinning');
+    ollamaModelStatus.textContent = 'Connecting to Ollama…';
+    ollamaModelStatus.className = 'form-hint';
+    ollamaInstalledOptgroup.innerHTML = '';
+    ollamaAvailableOptgroup.innerHTML = '';
+
+    let installedNames = new Set(); // bare names like "llama3.2"
+
+    try {
+      const url = baseUrl.replace(/\/$/, '') + '/api/tags';
+      const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const models = Array.isArray(data.models) ? data.models : [];
+
+      // Populate installed group
+      models.forEach(m => {
+        const fullName = m.name || m.model || '';
+        if (!fullName) return;
+        const opt = document.createElement('option');
+        opt.value = 'ollama/' + fullName;
+        // Strip the ":latest" tag for a cleaner label
+        const label = fullName.endsWith(':latest')
+          ? fullName.slice(0, -7)
+          : fullName;
+        opt.textContent = label;
+        ollamaInstalledOptgroup.appendChild(opt);
+
+        // Track bare base name (before any colon) for deduplication below
+        installedNames.add(fullName.split(':')[0]);
+      });
+
+      const count = models.length;
+      if (count === 0) {
+        ollamaModelStatus.textContent = 'Connected — no models installed yet.';
+      } else {
+        ollamaModelStatus.textContent =
+          `Connected — ${count} model${count !== 1 ? 's' : ''} installed.`;
+      }
+      ollamaModelStatus.className = 'form-hint form-hint--success';
+    } catch (_) {
+      ollamaModelStatus.textContent =
+        'Could not reach Ollama. Is it running at ' + baseUrl + '?';
+      ollamaModelStatus.className = 'form-hint form-hint--error';
+    }
+
+    // Populate "available to download" group — exclude already-installed models
+    OLLAMA_POPULAR_MODELS.forEach(m => {
+      if (installedNames.has(m.name)) return;
+      const opt = document.createElement('option');
+      opt.value = 'ollama/' + m.name;
+      opt.textContent = m.label + ' — pull to use';
+      ollamaAvailableOptgroup.appendChild(opt);
+    });
+
+    refreshModelsIcon.classList.remove('spinning');
+
+    // Re-select the saved model if possible
+    const saved = settings.model;
+    // Try exact match first, then match ignoring ":latest" suffix
+    let target = modelSelect.querySelector(`option[value="${CSS.escape(saved)}"]`);
+    if (!target && saved.startsWith('ollama/')) {
+      const base = 'ollama/' + saved.replace(/^ollama\//, '').split(':')[0];
+      target = modelSelect.querySelector(`option[value="${CSS.escape(base)}"]`) ||
+               modelSelect.querySelector(`option[value^="${CSS.escape(base + ':')}"]`);
+    }
+    if (target) target.selected = true;
+  }
+
   function openModal() {
     // Sync form with current settings
-    apiKeyInput.value   = settings.apiKey || '';
+    apiKeyInput.value    = settings.apiKey || '';
     ollamaUrlInput.value = settings.ollamaUrl;
-    // Select the matching option
-    const opt = modelSelect.querySelector(`option[value="${CSS.escape(settings.model)}"]`);
-    if (opt) opt.selected = true;
-    themeToggle.checked = settings.theme === 'dark';
+    themeToggle.checked  = settings.theme === 'dark';
     modalOverlay.classList.add('open');
+
+    // Fetch Ollama models (async — populates optgroups and re-selects model)
+    fetchAndPopulateOllamaModels(settings.ollamaUrl);
   }
 
   function closeModal() {
@@ -665,6 +768,12 @@ Quantum computers use **qubits**, which can be *both* 0 and 1 at the same time t
   settingsBtn.addEventListener('click', openModal);
   modalClose.addEventListener('click', closeModal);
   saveSettingsBtn.addEventListener('click', saveSettings);
+
+  // Refresh Ollama models using the URL currently typed in the input
+  refreshModelsBtn.addEventListener('click', () => {
+    const url = ollamaUrlInput.value.trim() || settings.ollamaUrl;
+    fetchAndPopulateOllamaModels(url);
+  });
 
   modalOverlay.addEventListener('click', (e) => {
     if (e.target === modalOverlay) closeModal();
@@ -752,10 +861,6 @@ Quantum computers use **qubits**, which can be *both* 0 and 1 at the same time t
   function init() {
     loadState();
     applyTheme(settings.theme);
-
-    // Sync model select
-    const opt = modelSelect.querySelector(`option[value="${CSS.escape(settings.model)}"]`);
-    if (opt) opt.selected = true;
 
     // Render sidebar
     renderChatList();
