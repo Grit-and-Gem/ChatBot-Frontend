@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChatBot</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Highlight.js CSS (GitHub Dark theme) -->
+  <link rel="stylesheet" href="vendor/github-dark.min.css" id="hljs-theme" />
+
+  <!-- Phosphor Icons -->
+  <link rel="stylesheet" href="vendor/phosphor/style.css" />
+
+  <!-- marked.js -->
+  <script src="vendor/marked.min.js"></script>
+
+  <!-- highlight.js -->
+  <script src="vendor/highlight.min.js"></script>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ===== APP SHELL ===== -->
+  <div class="app-shell" id="appShell">
+
+    <!-- ===== SIDEBAR ===== -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <button class="btn-icon sidebar-toggle" id="sidebarToggle" title="Toggle Sidebar">
+          <i class="ph ph-sidebar-simple"></i>
+        </button>
+        <button class="btn-new-chat" id="newChatBtn">
+          <i class="ph ph-pencil-simple-line"></i>
+          <span>New Chat</span>
+        </button>
+      </div>
+
+      <div class="sidebar-search">
+        <i class="ph ph-magnifying-glass"></i>
+        <input type="text" placeholder="Search chats…" id="chatSearch" autocomplete="off" />
+      </div>
+
+      <nav class="chat-list-container">
+        <p class="chat-list-label">Recent</p>
+        <ul class="chat-list" id="chatList">
+          <!-- Populated by JS -->
+        </ul>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <button class="btn-sidebar-action" id="settingsBtn">
+          <i class="ph ph-gear"></i>
+          <span>Settings</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ===== MAIN AREA ===== -->
+    <main class="main-area" id="mainArea">
+
+      <!-- Top bar -->
+      <header class="topbar">
+        <button class="btn-icon sidebar-toggle-mobile" id="sidebarToggleMobile" title="Toggle Sidebar">
+          <i class="ph ph-list"></i>
+        </button>
+        <span class="topbar-model-label" id="topbarModelLabel">Claude</span>
+        <div class="topbar-actions">
+          <button class="btn-icon" id="themeToggleTop" title="Toggle theme">
+            <i class="ph ph-moon" id="themeIconTop"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Chat viewport -->
+      <div class="chat-viewport" id="chatViewport">
+
+        <!-- Empty state -->
+        <div class="empty-state" id="emptyState">
+          <div class="empty-state-inner">
+            <div class="empty-avatar">
+              <i class="ph ph-robot"></i>
+            </div>
+            <h1>How can I help you today?</h1>
+            <p>Ask me anything — I'm here to help.</p>
+            <div class="example-prompts" id="examplePrompts">
+              <button class="example-prompt-btn" data-prompt="Explain quantum computing in simple terms">
+                <i class="ph ph-atom"></i>
+                <span>Explain quantum computing in simple terms</span>
+              </button>
+              <button class="example-prompt-btn" data-prompt="Write a Python function to sort a list of dictionaries by a key">
+                <i class="ph ph-code"></i>
+                <span>Write a Python function to sort a list of dictionaries</span>
+              </button>
+              <button class="example-prompt-btn" data-prompt="What are the key differences between REST and GraphQL?">
+                <i class="ph ph-git-branch"></i>
+                <span>REST vs GraphQL — key differences</span>
+              </button>
+              <button class="example-prompt-btn" data-prompt="Give me a short poem about the ocean at night">
+                <i class="ph ph-waves"></i>
+                <span>Write a short poem about the ocean at night</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Message thread -->
+        <div class="message-thread" id="messageThread">
+          <!-- Messages injected by JS -->
+        </div>
+      </div>
+
+      <!-- Stop generation button -->
+      <div class="stop-generation-bar" id="stopGenerationBar">
+        <button class="btn-stop" id="stopBtn">
+          <i class="ph ph-stop-circle"></i>
+          Stop generating
+        </button>
+      </div>
+
+      <!-- Input area -->
+      <div class="input-area-wrapper">
+        <div class="input-container" id="inputContainer">
+          <button class="btn-icon attach-btn" id="attachBtn" title="Attach file">
+            <i class="ph ph-paperclip"></i>
+          </button>
+          <textarea
+            id="userInput"
+            placeholder="Message Claude…"
+            rows="1"
+            autocomplete="off"
+            spellcheck="true"
+          ></textarea>
+          <button class="btn-send" id="sendBtn" disabled title="Send message">
+            <i class="ph ph-arrow-up"></i>
+          </button>
+        </div>
+        <p class="input-disclaimer">AI can make mistakes. Verify important information.</p>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===== SETTINGS MODAL ===== -->
+  <div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">Settings</h2>
+        <button class="btn-icon modal-close" id="modalClose" title="Close">
+          <i class="ph ph-x"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+
+        <div class="form-group">
+          <label for="apiKeyInput">OpenRouter API Key</label>
+          <div class="input-with-icon">
+            <input type="password" id="apiKeyInput" placeholder="sk-or-…" autocomplete="off" />
+            <button class="btn-icon reveal-btn" id="revealApiKey" title="Show/Hide">
+              <i class="ph ph-eye" id="eyeIcon"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="ollamaUrlInput">Ollama Base URL</label>
+          <input type="text" id="ollamaUrlInput" value="http://localhost:11434" />
+        </div>
+
+        <div class="form-group">
+          <label for="modelSelect">Active Model</label>
+          <select id="modelSelect">
+            <optgroup label="Ollama (local)">
+              <option value="ollama/llama3.2">llama3.2</option>
+              <option value="ollama/mistral">mistral</option>
+              <option value="ollama/codellama">codellama</option>
+              <option value="ollama/gemma3">gemma3</option>
+              <option value="ollama/phi3">phi3</option>
+            </optgroup>
+            <optgroup label="OpenRouter">
+              <option value="openrouter/anthropic/claude-3.5-sonnet">Claude 3.5 Sonnet</option>
+              <option value="openrouter/anthropic/claude-3-haiku">Claude 3 Haiku</option>
+              <option value="openrouter/openai/gpt-4o">GPT-4o</option>
+              <option value="openrouter/openai/gpt-4o-mini">GPT-4o mini</option>
+              <option value="openrouter/google/gemini-pro-1.5">Gemini Pro 1.5</option>
+              <option value="openrouter/meta-llama/llama-3.1-70b-instruct">Llama 3.1 70B</option>
+            </optgroup>
+          </select>
+        </div>
+
+        <div class="form-group form-group--row">
+          <label for="themeToggle">Dark Mode</label>
+          <label class="toggle-switch">
+            <input type="checkbox" id="themeToggle" checked />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+      </div>
+      <div class="modal-footer">
+        <button class="btn-primary" id="saveSettingsBtn">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
